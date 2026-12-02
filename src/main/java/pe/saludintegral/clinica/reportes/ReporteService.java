@@ -49,7 +49,8 @@ public class ReporteService {
         double porcentajeAusentismo = atendidas + ausentes == 0 ? 0 : (double) ausentes * 100 / (atendidas + ausentes);
 
         List<ReporteDiario.FilaAtencion> filas = atencionRepository
-                .findByCreadaEnGreaterThanEqualAndCreadaEnLessThanOrderByCreadaEnDesc(inicio, fin).stream()
+                .findByCitaTurnoInicioGreaterThanEqualAndCitaTurnoInicioLessThanOrderByCitaTurnoInicioDesc(inicio, fin)
+                .stream()
                 .map(atencion -> {
                     var paciente = atencion.getCita().getPaciente();
                     var recetas = recetaRepository.findByAtencionIdOrderById(atencion.getId());

@@ -14,12 +14,19 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
+import pe.saludintegral.clinica.common.ApiResponse;
 
 @RestController
 @RequestMapping("/api/reportes")
 @RequiredArgsConstructor
 public class ReporteController {
     private final ReporteService service;
+
+    @GetMapping("/diario/{fecha}")
+    public ResponseEntity<ApiResponse<ReporteDiario>> diario(
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {
+        return ResponseEntity.ok(ApiResponse.ok(service.obtenerDiario(fecha)));
+    }
 
     @GetMapping("/diario/{fecha}/excel")
     public ResponseEntity<byte[]> excel(@PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha)

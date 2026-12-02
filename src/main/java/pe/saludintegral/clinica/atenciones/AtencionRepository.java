@@ -11,4 +11,6 @@ public interface AtencionRepository extends JpaRepository<Atencion, Long> {
     List<Atencion> findByMedicoIdOrderByCreadaEnDesc(Long medicoId);
     List<Atencion> findByCreadaEnGreaterThanEqualAndCreadaEnLessThanOrderByCreadaEnDesc(
             LocalDateTime desde, LocalDateTime hasta);
+    List<Atencion> findByCitaTurnoInicioGreaterThanEqualAndCitaTurnoInicioLessThanOrderByCitaTurnoInicioDesc(
+            LocalDateTime desde, LocalDateTime hasta);
 }
