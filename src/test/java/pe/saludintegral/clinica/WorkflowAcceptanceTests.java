@@ -152,6 +152,35 @@ class WorkflowAcceptanceTests {
         assertArrayEquals(new byte[]{'P', 'K'}, new byte[]{excel.contenido()[0], excel.contenido()[1]});
     }
 
+    @Test
+    void reporteDiarioCuadraMetricasYAtencionesPorFechaDeTurno() {
+        var turnoAtendido = turnoService.crear(new TurnoRequest(medicoId, inicio, inicio.plusMinutes(30)));
+        var turnoAusente = turnoService.crear(new TurnoRequest(medicoId, inicio.plusHours(1), inicio.plusHours(1).plusMinutes(30)));
+        var citaAtendida = citaService.reservar(new CitaRequest(pacienteId, turnoAtendido.id(), "Control"));
+        var citaAusente = citaService.reservar(new CitaRequest(pacienteId, turnoAusente.id(), "Seguimiento"));
+
+        Usuario medico = usuarioRepository.findByEmail("medico.workflow@example.test").orElseThrow();
+        var authentication = new UsernamePasswordAuthenticationToken(medico, null, medico.getAuthorities());
+        var atencion = atencionService.registrar(new AtencionRequest(citaAtendida.id(), "Chequeo", "Estable",
+                "Z00.0", "Sin novedades"), authentication);
+        recetaService.crear(atencion.id(), new RecetaRequest("Ibuprofeno", "400 mg", "Cada 8h", "3 días"), authentication);
+
+        var citaAusenteEntidad = citaRepository.findById(citaAusente.id()).orElseThrow();
+        citaAusenteEntidad.setEstado(pe.saludintegral.clinica.citas.Cita.Estado.AUSENTE);
+        citaRepository.save(citaAusenteEntidad);
+
+        var diario = reporteService.obtenerDiario(inicio.toLocalDate());
+
+        assertEquals(2, diario.totalCitas());
+        assertEquals(1, diario.atendidas());
+        assertEquals(1, diario.ausentes());
+        assertEquals(0, diario.canceladas());
+        assertEquals(50.0, diario.porcentajeAusentismo(), 0.01);
+        assertEquals(1, diario.atenciones().size());
+        assertEquals("Z00.0", diario.atenciones().get(0).codigoCie10());
+        assertEquals("Ibuprofeno (400 mg)", diario.atenciones().get(0).recetaResumen());
+    }
+
             @Test
             void registraHistoriaConCie10YRecetaDigital() {
             var turno = turnoService.crear(new TurnoRequest(medicoId, inicio, inicio.plusMinutes(30)));
