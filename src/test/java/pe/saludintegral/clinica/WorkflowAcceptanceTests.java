@@ -234,4 +234,36 @@ class WorkflowAcceptanceTests {
             Usuario actualizado = usuarioRepository.findById(usuario.getId()).orElseThrow();
             assertTrue(passwordEncoder.matches("NewPass8", actualizado.getPassword()));
             }
+
+            @Test
+            void multiplesReprogramacionesYRecordatoriosTrasCambioDeTurnoNoSeBloquean() {
+                LocalDateTime ahora = LocalDateTime.now().withSecond(0).withNano(0);
+                var turno1 = turnoService.crear(new TurnoRequest(medicoId, ahora.plusHours(4), ahora.plusHours(4).plusMinutes(30)));
+                var turno2 = turnoService.crear(new TurnoRequest(medicoId, ahora.plusHours(6), ahora.plusHours(6).plusMinutes(30)));
+                var turno3 = turnoService.crear(new TurnoRequest(medicoId, ahora.plusHours(8), ahora.plusHours(8).plusMinutes(30)));
+
+                var cita = citaService.reservar(new CitaRequest(pacienteId, turno1.id(), "Control"));
+
+                // Recordatorio para cita próxima (< 23h) y deduplicación en ejecución repetida
+                notificacionService.generarRecordatorios();
+                notificacionService.generarRecordatorios();
+                assertEquals(1, notificacionService.listar(Notificacion.Tipo.RECORDATORIO, null, cita.id()).size());
+
+                // Dos reprogramaciones sucesivas deben registrar dos notificaciones distintas
+                citaService.reprogramar(cita.id(), turno2.id());
+                citaService.reprogramar(cita.id(), turno3.id());
+                assertEquals(2, notificacionService.listar(Notificacion.Tipo.REPROGRAMACION, null, cita.id()).size());
+
+                // Tras reprogramar a un nuevo horario dentro de 24h debe generarse un nuevo recordatorio sin duplicar en reintento
+                notificacionService.generarRecordatorios();
+                notificacionService.generarRecordatorios();
+                assertEquals(2, notificacionService.listar(Notificacion.Tipo.RECORDATORIO, null, cita.id()).size());
+
+                // Filtros combinados por tipo, estado de entrega y citaId
+                var registradas = notificacionService.listar(
+                        Notificacion.Tipo.CONFIRMACION, Notificacion.EstadoEntrega.REGISTRADA, cita.id());
+                assertEquals(1, registradas.size());
+                assertEquals(0, notificacionService.listar(
+                        Notificacion.Tipo.CONFIRMACION, Notificacion.EstadoEntrega.ENVIADA, cita.id()).size());
+            }
 }
