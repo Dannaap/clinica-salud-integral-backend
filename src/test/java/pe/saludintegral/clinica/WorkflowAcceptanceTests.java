@@ -266,4 +266,39 @@ class WorkflowAcceptanceTests {
                 assertEquals(0, notificacionService.listar(
                         Notificacion.Tipo.CONFIRMACION, Notificacion.EstadoEntrega.ENVIADA, cita.id()).size());
             }
+
+            @Test
+            void listaAtencionesPorRolYPermiteRecetasDelMedicoAsignado() {
+                Usuario admin = new Usuario();
+                admin.setDni("00000099");
+                admin.setNombres("Admin");
+                admin.setApellidos("Test");
+                admin.setEmail("admin.atencion@example.test");
+                admin.setPassword(passwordEncoder.encode("AdminPass123!"));
+                admin.setRol(Usuario.Rol.ADMIN);
+                admin = usuarioRepository.save(admin);
+
+                var turno = turnoService.crear(new TurnoRequest(medicoId, inicio, inicio.plusMinutes(30)));
+                var cita = citaService.reservar(new CitaRequest(pacienteId, turno.id(), "Chequeo"));
+
+                var authAdmin = new UsernamePasswordAuthenticationToken(admin, null, admin.getAuthorities());
+                var atencion = atencionService.registrar(new AtencionRequest(cita.id(), "Dolor leve",
+                        "Observación general", "Z00.0", "Control en 7 días"), authAdmin);
+
+                Usuario medico = usuarioRepository.findByEmail("medico.workflow@example.test").orElseThrow();
+                var authMedico = new UsernamePasswordAuthenticationToken(medico, null, medico.getAuthorities());
+
+                var listaAdmin = atencionService.listar(authAdmin);
+                var listaMedico = atencionService.listar(authMedico);
+
+                assertEquals(1, listaAdmin.size());
+                assertEquals(1, listaMedico.size());
+                assertEquals("11223344", listaMedico.get(0).dniPaciente());
+                assertEquals("Medicina de prueba", listaMedico.get(0).especialidad());
+
+                var receta = recetaService.crear(atencion.id(),
+                        new RecetaRequest("Amoxicilina", "500 mg", "Cada 8 horas", "7 días"), authMedico);
+                assertEquals("Amoxicilina", receta.medicamento());
+                assertEquals(1, recetaService.listar(atencion.id(), authMedico).size());
+            }
 }
