@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AtencionRepository extends JpaRepository<Atencion, Long> {
     boolean existsByCitaId(Long citaId);
+    List<Atencion> findAllByOrderByCreadaEnDesc();
     List<Atencion> findByCitaPacienteIdOrderByCreadaEnDesc(Long pacienteId);
     List<Atencion> findByMedicoIdOrderByCreadaEnDesc(Long medicoId);
     List<Atencion> findByCreadaEnGreaterThanEqualAndCreadaEnLessThanOrderByCreadaEnDesc(

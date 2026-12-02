@@ -38,11 +38,23 @@ public class AtencionService {
         if (atencionRepository.existsByCitaId(cita.getId())) {
             throw new BusinessRuleException("La cita ya tiene una atención registrada");
         }
-        Atencion atencion = new Atencion(null, cita, usuario, request.motivoConsulta().trim(),
+        Usuario medicoResponsable = cita.getTurno().getMedico().getUsuario();
+        Atencion atencion = new Atencion(null, cita, medicoResponsable, request.motivoConsulta().trim(),
             request.diagnostico().trim(), request.codigoCie10().toUpperCase(), request.notas(), LocalDateTime.now());
         cita.setEstado(Cita.Estado.ATENDIDA);
         citaRepository.save(cita);
         return AtencionResponse.desde(atencionRepository.save(atencion));
+    }
+
+    @Transactional(readOnly = true)
+    public List<AtencionResponse> listar(Authentication authentication) {
+        Usuario usuario = (Usuario) authentication.getPrincipal();
+        boolean admin = authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+        List<Atencion> atenciones = admin
+                ? atencionRepository.findAllByOrderByCreadaEnDesc()
+                : atencionRepository.findByMedicoIdOrderByCreadaEnDesc(usuario.getId());
+        return atenciones.stream().map(AtencionResponse::desde).toList();
     }
 
     @Transactional(readOnly = true)
