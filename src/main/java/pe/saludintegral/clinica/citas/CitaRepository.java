@@ -17,4 +17,6 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
                                 @Param("desde") LocalDateTime desde,
                                 @Param("hasta") LocalDateTime hasta);
     List<Cita> findByEstadoAndTurno_FinBefore(Cita.Estado estado, LocalDateTime antesDe);
+    List<Cita> findByTurnoInicioGreaterThanEqualAndTurnoInicioLessThanOrderByTurnoInicioAsc(
+            LocalDateTime desde, LocalDateTime hasta);
 }
