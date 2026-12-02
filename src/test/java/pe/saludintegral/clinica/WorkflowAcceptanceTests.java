@@ -179,6 +179,9 @@ class WorkflowAcceptanceTests {
         assertEquals(1, diario.atenciones().size());
         assertEquals("Z00.0", diario.atenciones().get(0).codigoCie10());
         assertEquals("Ibuprofeno (400 mg)", diario.atenciones().get(0).recetaResumen());
+        assertEquals(2, diario.citas().size());
+        assertTrue(diario.citas().stream().anyMatch(c -> "AUSENTE".equals(c.estado())));
+        assertTrue(diario.citas().stream().anyMatch(c -> "ATENDIDA".equals(c.estado()) && "Z00.0".equals(c.codigoCie10())));
     }
 
             @Test
